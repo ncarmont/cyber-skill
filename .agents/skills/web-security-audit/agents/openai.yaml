@@ -1,0 +1,7 @@
+interface:
+  display_name: "Web Security Audit"
+  short_description: "Audit web apps for defensive security gaps"
+  default_prompt: "Use $web-security-audit to review this web project for vulnerabilities and implement the highest-value fixes."
+
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,11 @@
+.DS_Store
+.env
+.env.*
+*.log
+*.pem
+*.key
+*.p12
+*.crt
+*.crx
+web-security-audit-*.json
+chrome-extension-test-*

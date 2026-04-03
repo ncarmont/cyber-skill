@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Audit Results</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body class="sidepanel-body">
+    <main class="app app-wide">
+      <section class="hero">
+        <p class="eyebrow">Grouped Findings</p>
+        <h1>Audit Side Panel</h1>
+        <p class="lede">
+          Results stay next to the page being reviewed so the popup can stay focused on launch controls.
+        </p>
+      </section>
+
+      <section class="panel compact">
+        <div class="status-row">
+          <span class="label">Audit Status</span>
+          <span id="audit-status-pill" class="status-pill">Idle</span>
+        </div>
+        <p id="status-text" class="status-text">No audit is running.</p>
+        <div class="progress-shell">
+          <div class="progress-head">
+            <span id="progress-label" class="progress-label">Waiting for audit</span>
+            <span id="progress-count" class="progress-count">0 / 0</span>
+          </div>
+          <div class="progress-bar" aria-hidden="true">
+            <span id="progress-fill" class="progress-fill"></span>
+          </div>
+          <div id="progress-steps" class="step-list"></div>
+          <p id="progress-detail" class="progress-detail">
+            Run an audit from the popup to stream live progress here.
+          </p>
+        </div>
+      </section>
+
+      <section class="panel compact">
+        <div class="actions">
+          <button id="download-report" class="primary">Download JSON</button>
+          <button id="refresh-view">Refresh View</button>
+        </div>
+      </section>
+
+      <section id="results" class="results"></section>
+    </main>
+
+    <script src="sidepanel.js"></script>
+  </body>
+</html>

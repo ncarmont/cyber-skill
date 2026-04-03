@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Web Security Auditor</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="app">
+      <section class="hero">
+        <p class="eyebrow">Defensive Audit</p>
+        <h1>Web Security Auditor</h1>
+        <p class="lede">
+          Launch scans here. The full report opens in the extension side panel beside the audited page.
+        </p>
+      </section>
+
+      <section class="panel">
+        <label class="field">
+          <span>Optional URL</span>
+          <input id="url-input" type="text" placeholder="https://example.com" />
+        </label>
+
+        <div class="actions">
+          <button id="scan-current" class="primary">Audit Current Page</button>
+          <button id="scan-url">Open And Audit URL</button>
+        </div>
+
+        <div class="actions tight">
+          <button id="open-sidepanel">Open Side Panel</button>
+        </div>
+
+        <p class="note">
+          Use this only on projects you own or control. The dynamic pass is intentionally shallow and does not submit forms.
+        </p>
+      </section>
+
+      <section class="panel">
+        <div class="status-row">
+          <span class="label">OpenRouter</span>
+          <span id="llm-status" class="status-pill">Checking…</span>
+        </div>
+
+        <label class="field">
+          <span>API Key</span>
+          <input id="api-key" type="password" placeholder="sk-or-..." />
+        </label>
+
+        <label class="field field-spaced">
+          <span>Model</span>
+          <input
+            id="model"
+            type="text"
+            list="model-presets"
+            placeholder="arcee-ai/trinity-large-thinking"
+          />
+        </label>
+        <datalist id="model-presets"></datalist>
+
+        <label class="field field-spaced">
+          <span>Provider</span>
+          <select id="provider"></select>
+        </label>
+
+        <label class="field field-spaced">
+          <span>Routing Priority</span>
+          <select id="provider-sort"></select>
+        </label>
+
+        <p id="routing-hint" class="note"></p>
+
+        <div class="actions">
+          <button id="save-settings" class="primary">Save API Settings</button>
+          <button id="clear-key">Clear Key</button>
+        </div>
+      </section>
+
+      <section class="panel compact">
+        <p id="status-text" class="status-text">No audit is running.</p>
+        <div class="progress-shell">
+          <div class="progress-head">
+            <span id="progress-label" class="progress-label">Waiting for audit</span>
+            <span id="progress-count" class="progress-count">0 / 0</span>
+          </div>
+          <div class="progress-bar" aria-hidden="true">
+            <span id="progress-fill" class="progress-fill"></span>
+          </div>
+          <div id="progress-steps" class="step-list"></div>
+          <p id="progress-detail" class="progress-detail">
+            Run an audit to see live step progress here.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

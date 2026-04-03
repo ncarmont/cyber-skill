@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Web Security Auditor Settings</title>
+    <link rel="stylesheet" href="popup.css" />
+    <style>
+      body {
+        width: auto;
+        min-height: 100vh;
+      }
+
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 32px 18px 48px;
+      }
+
+      .panel + .panel {
+        margin-top: 18px;
+      }
+
+      textarea,
+      input,
+      select {
+        width: 100%;
+      }
+
+      .help {
+        margin-top: 10px;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="hero">
+        <p class="eyebrow">Extension Settings</p>
+        <h1>OpenRouter Configuration</h1>
+        <p class="lede">
+          The LLM pass is optional. Static checks and the shallow browser crawl work without an API key.
+        </p>
+      </section>
+
+      <section class="panel">
+        <label class="field">
+          <span>OpenRouter API Key</span>
+          <input id="api-key" type="password" placeholder="sk-or-..." />
+        </label>
+        <p class="help">
+          The key is stored locally in <code>chrome.storage.local</code> on this browser profile.
+        </p>
+      </section>
+
+      <section class="panel">
+        <label class="field">
+          <span>OpenRouter Model</span>
+          <input
+            id="model"
+            type="text"
+            list="model-presets"
+            placeholder="arcee-ai/trinity-large-thinking"
+          />
+        </label>
+        <datalist id="model-presets"></datalist>
+        <p class="help">
+          Use any model identifier your OpenRouter account supports. The default now targets
+          Trinity Large Thinking.
+        </p>
+      </section>
+
+      <section class="panel">
+        <label class="field">
+          <span>Provider</span>
+          <select id="provider"></select>
+        </label>
+        <label class="field field-spaced">
+          <span>Routing Priority</span>
+          <select id="provider-sort"></select>
+        </label>
+        <p id="routing-hint" class="help">
+          Model default pins Arcee models to Arcee AI and leaves other models on OpenRouter auto.
+        </p>
+      </section>
+
+      <section class="panel">
+        <div class="actions">
+          <button id="save" class="primary">Save Settings</button>
+          <button id="clear">Clear Key</button>
+        </div>
+        <p id="status-text" class="status-text" style="margin-top: 14px;">Settings have not been changed yet.</p>
+      </section>
+    </main>
+
+    <script type="module" src="options.js"></script>
+  </body>
+</html>
