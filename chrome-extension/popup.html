@@ -36,10 +36,29 @@
         </p>
       </section>
 
+      <section class="panel panel-highlight">
+        <div class="status-row">
+          <span class="label">AI Handoff</span>
+          <span id="ai-handoff-pill" class="status-pill idle">No report yet</span>
+        </div>
+
+        <p class="note">
+          Copy a ready-to-paste remediation brief for your coding agent. It includes the latest audit report, the exact skill invocation, and a fix-first workflow.
+        </p>
+
+        <div class="actions">
+          <button id="copy-agent-brief" class="accent-alt">Copy AI Fix Brief</button>
+        </div>
+
+        <p id="ai-handoff-help" class="note">
+          Run an audit first, then paste the copied brief into a coding agent that has the target repo open.
+        </p>
+      </section>
+
       <section class="panel">
         <div class="status-row">
           <span class="label">OpenRouter</span>
-          <span id="llm-status" class="status-pill">Checking…</span>
+          <span id="llm-status" class="status-pill">Checking...</span>
         </div>
 
         <label class="field">

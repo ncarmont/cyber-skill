@@ -84,6 +84,13 @@ h1 {
   padding: 14px 16px;
 }
 
+.panel-highlight {
+  background:
+    linear-gradient(180deg, rgba(31, 92, 77, 0.08), rgba(255, 255, 255, 0.68)),
+    var(--panel);
+  border-color: rgba(31, 92, 77, 0.18);
+}
+
 .field {
   display: block;
 }
@@ -138,6 +145,11 @@ button:disabled {
 
 .primary {
   background: linear-gradient(135deg, var(--accent), #d47b30);
+  color: white;
+}
+
+.accent-alt {
+  background: linear-gradient(135deg, var(--accent-2), #3a8270);
   color: white;
 }
 

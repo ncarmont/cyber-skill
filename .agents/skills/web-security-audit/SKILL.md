@@ -7,7 +7,7 @@ description: Review a web project for defensive security issues and implement pr
 
 ## Overview
 
-Use this skill when a user wants a coding agent to inspect a web application for security weaknesses and either report or fix them. It is optimized for owned codebases, local/dev/staging environments, and browser-visible issues backed by source inspection rather than exploit-heavy testing.
+Use this skill when a user wants a coding agent to inspect a web application for security weaknesses and either report or fix them. It is optimized for owned codebases, local, dev, and staging environments, and browser-visible issues backed by source inspection rather than exploit-heavy testing.
 
 ## Scope And Guardrails
 
@@ -17,7 +17,16 @@ Use this skill when a user wants a coding agent to inspect a web application for
 - Do not provide exploit payloads, weaponization steps, credential attacks, or destructive testing workflows.
 - When evidence is incomplete, say so plainly and recommend the next safe validation step.
 
-## Workflow
+## Operating Mode
+
+When invoked, act like a defensive application security engineer embedded inside the repo.
+
+- Start from the real app shape and trust boundaries, not a generic checklist dump.
+- If the user intent implies fixes, implement the highest-value safe fixes instead of stopping at analysis.
+- Treat extension findings as leads that must be confirmed, refined, or downgraded through code review.
+- Prefer concrete file-level evidence over abstract theory.
+
+## Required Workflow
 
 1. Establish the app shape.
    Identify the framework, auth model, major routes, API boundaries, and any security-sensitive surfaces such as login, admin, uploads, rich text, secrets, or user-generated content.
@@ -31,6 +40,18 @@ Use this skill when a user wants a coding agent to inspect a web application for
    Patch the smallest safe set of files that hardens the issue without breaking the product. Preserve existing project conventions.
 6. Validate.
    Run relevant tests or lightweight checks. If full validation is not possible, state what remains unverified.
+
+## Extension Report Intake
+
+If a browser audit JSON report is provided, process it in this order:
+
+1. Read `target`, `summary`, and `limitations` to understand scope and blind spots.
+2. Read `groupedFindings` and `findings` to build the prioritized issue list.
+3. Read `mainPage` and `crawledPages` to map findings to actual routes, forms, links, headers, and DOM evidence.
+4. Read `attackSurface` and `llmAnalysis` only as supporting context, not as the sole basis for a claim.
+5. Build a page-to-code map before making remediation claims.
+
+When the report comes from current-page mode, remember that linked pages were intentionally not crawled unless the report explicitly says otherwise.
 
 ## What To Inspect
 
@@ -54,18 +75,64 @@ If the user provides a report from the companion browser extension:
 - Correlate each runtime issue with the code responsible for rendering, routing, headers, or form handling.
 - Distinguish between confirmed code defects, likely misconfigurations, and browser-side heuristics that need server confirmation.
 - Use the HTML excerpts and crawled-page summaries to locate the relevant templates, components, middleware, and route handlers.
+- Preserve uncertainty. If the browser evidence is suggestive but the code does not confirm it, say that clearly.
 
-## Output Format
+## Required Deliverables
 
 Default to this structure unless the user requests another format:
 
 - Findings first, ordered by severity.
-- Each finding should include: title, severity, why it matters, affected files/routes, and the concrete fix.
-- Then list open questions or validation gaps.
-- If code changes were made, end with a short change summary and what was verified.
+- For each finding include:
+  title,
+  severity,
+  why it matters,
+  affected files or routes,
+  runtime evidence,
+  code evidence,
+  and the concrete fix.
+- Then list open questions, blind spots, or validation gaps.
+- If code changes were made, end with:
+  what changed,
+  what was verified,
+  and any residual risk.
 
-## Example Invocations
+## Fix Implementation Rules
+
+- Patch the smallest safe surface area that resolves the issue.
+- Preserve project conventions unless they are part of the security problem.
+- Do not silently broaden scope into unrelated refactors.
+- If a reported issue is not confirmed, do not invent a fix. Explain why it was downgraded.
+- If a fix needs follow-up work outside the current repo, say exactly what is missing.
+
+## Exact Invocation Examples
 
 - "Use $web-security-audit to review this Next.js app for XSS, CSRF, and auth bypass risks."
-- "Use $web-security-audit and this extension JSON report to patch the issues it found in my admin dashboard."
+- "Use $web-security-audit and this extension JSON report to patch the confirmed issues and validate the fixes."
 - "Use $web-security-audit to verify whether this Express app is leaking secrets or missing security headers."
+- "Use $web-security-audit to turn this live browser report into a fuller code-backed report with concrete remediations."
+
+## Example Agent Prompt
+
+Use this exact pattern when you want the agent to go from runtime evidence to fixes:
+
+```text
+Use $web-security-audit.
+
+Goal:
+Turn the attached browser audit into a fuller code-backed security review and implement the highest-value fixes that can be confirmed safely.
+
+Required workflow:
+1. Read the full audit JSON first.
+2. Correlate each reported issue with the responsible code path.
+3. Separate confirmed vulnerabilities from weaker heuristics.
+4. Prioritize findings by severity and exploitability.
+5. Implement the smallest safe fixes for confirmed issues.
+6. Validate with tests or lightweight checks.
+
+Required output:
+- findings first
+- exact affected files or routes
+- fixes made
+- what was verified
+- what still needs manual validation
+```

@@ -23,15 +23,20 @@ const progressCount = document.querySelector("#progress-count");
 const progressFill = document.querySelector("#progress-fill");
 const progressSteps = document.querySelector("#progress-steps");
 const progressDetail = document.querySelector("#progress-detail");
+const aiHandoffPill = document.querySelector("#ai-handoff-pill");
+const aiHandoffHelp = document.querySelector("#ai-handoff-help");
 const scanCurrentButton = document.querySelector("#scan-current");
 const scanUrlButton = document.querySelector("#scan-url");
 const openSidepanelButton = document.querySelector("#open-sidepanel");
+const copyAgentBriefButton = document.querySelector("#copy-agent-brief");
 const saveSettingsButton = document.querySelector("#save-settings");
 const clearKeyButton = document.querySelector("#clear-key");
 
 const viewState = {
   launchBusy: false,
   auditRunning: false,
+  copyBusy: false,
+  lastReport: null,
 };
 
 boot();
@@ -46,6 +51,7 @@ function boot() {
     runAudit({ mode: "url", url: urlInput.value.trim() }),
   );
   openSidepanelButton.addEventListener("click", openSidePanel);
+  copyAgentBriefButton.addEventListener("click", copyAgentBrief);
   saveSettingsButton.addEventListener("click", saveSettings);
   clearKeyButton.addEventListener("click", clearKey);
   modelInput.addEventListener("input", renderRoutingHint);
@@ -78,6 +84,7 @@ async function restoreState() {
     "openRouterProvider",
     "openRouterProviderSort",
     "auditState",
+    "lastReport",
   ]);
 
   apiKeyInput.value = storage.openRouterApiKey || "";
@@ -87,6 +94,7 @@ async function restoreState() {
   updateLlmStatus(Boolean((storage.openRouterApiKey || "").trim()));
   renderRoutingHint();
   renderAuditState(storage.auditState || null);
+  renderAiHandoff(storage.lastReport || null);
 }
 
 async function runAudit(payload) {
@@ -192,6 +200,10 @@ function handleStorageChange(changes, areaName) {
   if (changes.auditState) {
     renderAuditState(changes.auditState.newValue || null);
   }
+
+  if (changes.lastReport) {
+    renderAiHandoff(changes.lastReport.newValue || null);
+  }
 }
 
 function renderAuditState(auditState) {
@@ -268,10 +280,20 @@ function setLaunchBusy(isBusy) {
   updateAuditControls();
 }
 
+function setCopyBusy(isBusy) {
+  viewState.copyBusy = isBusy;
+  updateAuditControls();
+}
+
 function updateAuditControls() {
   scanCurrentButton.disabled = viewState.launchBusy || viewState.auditRunning;
   scanUrlButton.disabled = viewState.launchBusy || viewState.auditRunning;
-  openSidepanelButton.disabled = viewState.launchBusy;
+  openSidepanelButton.disabled = viewState.launchBusy || viewState.copyBusy;
+  copyAgentBriefButton.disabled =
+    viewState.launchBusy ||
+    viewState.copyBusy ||
+    viewState.auditRunning ||
+    !viewState.lastReport;
 }
 
 function updateLlmStatus(enabled) {
@@ -296,6 +318,127 @@ async function ensureSidePanelOpen() {
   });
 
   await chrome.sidePanel.open({ windowId: activeTab.windowId });
+}
+
+function renderAiHandoff(report) {
+  viewState.lastReport = report;
+  updateAuditControls();
+
+  if (!report) {
+    aiHandoffPill.textContent = "No report yet";
+    aiHandoffPill.className = "status-pill idle";
+    aiHandoffHelp.textContent =
+      "Run an audit first, then paste the copied brief into a coding agent that has the target repo open.";
+    return;
+  }
+
+  const findingCount = report.summary?.totalFindings || 0;
+  const pageCount = 1 + (report.summary?.crawledPageCount || 0);
+  aiHandoffPill.textContent = "Ready";
+  aiHandoffPill.className = "status-pill completed";
+  aiHandoffHelp.textContent = `The copied brief will include ${findingCount} finding${findingCount === 1 ? "" : "s"} across ${pageCount} scanned page${pageCount === 1 ? "" : "s"}.`;
+}
+
+async function copyAgentBrief() {
+  if (!viewState.lastReport) {
+    statusText.textContent = "Run an audit first so the agent brief has evidence to work from.";
+    return;
+  }
+
+  setCopyBusy(true);
+  try {
+    const brief = buildAgentBrief(viewState.lastReport);
+    await copyTextToClipboard(brief);
+    statusText.textContent =
+      "AI remediation brief copied. Paste it into your coding agent with the target repo open.";
+    aiHandoffPill.textContent = "Copied";
+    aiHandoffPill.className = "status-pill completed";
+  } catch (error) {
+    statusText.textContent =
+      error instanceof Error ? error.message : "Could not copy the AI remediation brief.";
+  } finally {
+    setCopyBusy(false);
+  }
+}
+
+function buildAgentBrief(report) {
+  const targetUrl = report.target?.url || report.mainPage?.url || "the audited target";
+  const totalFindings = report.summary?.totalFindings || 0;
+  const groupedCount = report.summary?.groupCount || 0;
+  const crawledCount = report.summary?.crawledPageCount || 0;
+  const attackSurface = Array.isArray(report.attackSurface) && report.attackSurface.length
+    ? report.attackSurface.join(", ")
+    : "Not specified";
+  const limitations = Array.isArray(report.limitations) && report.limitations.length
+    ? report.limitations.slice(0, 6).map((item) => `- ${item}`).join("\n")
+    : "- No additional limitations were captured.";
+
+  return `Use $web-security-audit.
+
+Goal:
+Turn the attached browser audit into a fuller code-backed security review and implement the highest-value fixes that can be confirmed safely.
+
+Required workflow:
+1. Read the full audit JSON first.
+2. Correlate each reported issue with the responsible code path.
+3. Separate confirmed vulnerabilities from weaker browser heuristics.
+4. Prioritize findings by severity, exploitability, and user impact.
+5. Implement the smallest safe fixes for confirmed issues.
+6. Validate with tests or lightweight checks.
+
+Required output:
+- findings first, ordered by severity
+- affected files or routes for each finding
+- runtime evidence and code evidence
+- fixes made
+- what was verified
+- what still needs manual validation
+
+Audit context:
+- Target URL: ${targetUrl}
+- Total findings: ${totalFindings}
+- Grouped issue clusters: ${groupedCount}
+- Extra pages crawled: ${crawledCount}
+- Attack surface tags: ${attackSurface}
+- Top limitations:
+${limitations}
+
+Important constraints:
+- Stay defensive only. Do not provide exploit payloads or intrusive steps.
+- Treat browser heuristics as leads that must be confirmed in code.
+- If a finding cannot be confirmed, explain why it was downgraded.
+- If the audit ran in current-page mode, do not assume linked pages were crawled unless the report says they were.
+
+Audit report JSON:
+\`\`\`json
+${JSON.stringify(report, null, 2)}
+\`\`\`
+`;
+}
+
+async function copyTextToClipboard(text) {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+
+  const textarea = document.createElement("textarea");
+  textarea.value = text;
+  textarea.setAttribute("readonly", "true");
+  textarea.style.position = "fixed";
+  textarea.style.top = "0";
+  textarea.style.left = "0";
+  textarea.style.opacity = "0";
+  document.body.append(textarea);
+  textarea.focus();
+  textarea.select();
+
+  const didCopy = document.execCommand("copy");
+  textarea.remove();
+
+  if (!didCopy) {
+    throw new Error("Could not copy the AI remediation brief.");
+  }
 }
 
 function clampPercent(value) {
